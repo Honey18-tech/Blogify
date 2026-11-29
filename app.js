@@ -50,7 +50,10 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(checkForAuthenticationCookie("token"));
 
+app.use(express.static(path.join(__dirname, "public")));
+
 // In serverless, make sure MongoDB is connected before any route runs (cold starts).
+// Registered after the static handler so assets never wait on (or fail from) the DB.
 app.use(async (req, res, next) => {
   if (!IS_SERVERLESS) return next();
   try {
@@ -60,8 +63,6 @@ app.use(async (req, res, next) => {
     next(err);
   }
 });
-
-app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", async (req, res) => {
   const allBlogs = await Blog.find({}).sort({ createdAt: -1 });
