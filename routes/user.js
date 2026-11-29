@@ -2,7 +2,8 @@ const {Router}=require("express");
 const jwt = require("jsonwebtoken");
 const User=require('../models/user')
 const router=Router();
-const { uploadAvatar } = require('../config/cloudinary');
+const { uploadAvatar, hasCloudinaryConfig } = require('../config/cloudinary');
+const { createTokenForUser } = require('../services/authentication');
 const util = require('util');
 
 function formatError(err) {
@@ -96,6 +97,13 @@ router.post('/profile', requireAuth, withUploadSingle(uploadAvatar, 'avatar'), a
         };
 
         if (req.file) {
+            if (!hasCloudinaryConfig) {
+                return res.status(400).render('profile', {
+                    user: req.user || {},
+                    success: null,
+                    error: 'Avatar uploads are not available right now. Update your profile without an image, or ask the site owner to configure Cloudinary.',
+                });
+            }
             updates.profileImageURL = req.file.path;
         }
 
@@ -107,8 +115,9 @@ router.post('/profile', requireAuth, withUploadSingle(uploadAvatar, 'avatar'), a
 
         if (!updatedUser) return res.redirect('/user/logout');
 
-        const payload = buildUserPayload(updatedUser);
-        const token = jwt.sign(payload, "secret-key");
+        // Sign with the same secret the auth middleware verifies, otherwise the
+        // refreshed cookie is rejected and the user is silently logged out.
+        const token = createTokenForUser(updatedUser);
         res.cookie('token', token);
 
         return res.redirect('/user/profile?success=1');

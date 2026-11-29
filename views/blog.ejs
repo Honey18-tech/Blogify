@@ -22,10 +22,12 @@
         </div>
     </nav>
 
+    <% if (blog.coverImageURL) { %>
     <div class="blog-hero-banner">
         <img src="<%= blog.coverImageURL %>" alt="cover" class="blog-hero-image">
         <div class="blog-hero-overlay"></div>
     </div>
+    <% } %>
 
     <div class="container blog-content-container">
         <div class="row">

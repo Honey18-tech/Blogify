@@ -4,7 +4,7 @@ const router = Router();
 
 const Blog = require("../models/blog");
 const Comment = require("../models/comment");
-const { uploadBlogCover } = require("../config/cloudinary");
+const { uploadBlogCover, hasCloudinaryConfig } = require("../config/cloudinary");
 
 function requireAuth(req, res, next) {
   if (!req.user) return res.redirect('/user/signin');
@@ -104,7 +104,13 @@ router.post('/:id/edit', uploadBlogCover.single('coverImage'), async (req, res) 
     title: req.body.title,
     body: req.body.body,
   };
-  if (req.file) {
+  if (req.file && !hasCloudinaryConfig) {
+    return res.status(400).render('addBlog', {
+      user: req.user,
+      error: 'Cover image uploads are not available right now. Publish without an image, or ask the site owner to configure Cloudinary.',
+    });
+  }
+  if (req.file && req.file.path) {
     updates.coverImageURL = req.file.path;
   }
 
@@ -115,11 +121,17 @@ router.post('/:id/edit', uploadBlogCover.single('coverImage'), async (req, res) 
 router.post("/", requireAuth, withUploadSingle(uploadBlogCover, "coverImage"), async (req, res) => {
   try {
     const { title, body } = req.body;
+    if (req.file && !hasCloudinaryConfig) {
+      return res.status(400).render('addBlog', {
+        user: req.user,
+        error: 'Cover image uploads are not available right now. Publish without an image, or ask the site owner to configure Cloudinary.',
+      });
+    }
     const blog = await Blog.create({
       body,
       title,
       createdBy: req.user._id,
-      coverImageURL: req.file ? req.file.path : null,
+      coverImageURL: req.file && req.file.path ? req.file.path : null,
     });
     return res.redirect(`/blog/${blog._id}`);
   } catch (err) {
