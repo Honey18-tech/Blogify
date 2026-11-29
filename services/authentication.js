@@ -1,6 +1,6 @@
 const JWT= require("jsonwebtoken")
 
-const secret ="$uperman123"
+const secret = process.env.JWT_SECRET || "$uperman123"
 
 function createTokenForUser(user){
     const payload={
